@@ -58,4 +58,4 @@ jobs:
 
       - name: Deploy Edge Functions
         if: steps.check.outputs.ready == 'true'
-        run: supabase functions deploy
+        run: supabase functions deploy --use-api --yes
