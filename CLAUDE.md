@@ -73,7 +73,7 @@ Approval-gated admin area: anyone can sign up, but reaching `/admin` requires em
 
 **Environment:** `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` are **public, client-safe** (the anon/publishable key is designed to ship in the bundle; RLS enforces access). Local: `.env.local` (copy from `.env.example`). Production: GitHub Actions repository secrets.
 
-**Members (`src/features/members`, `supabase/migrations/20261213000000_members.sql`):** club members live in `public.members` (separate from login `profiles`); roles are rows in `member_roles` so new roles need no code change. RLS: approved admins read/write, superadmins delete. Routes `/admin/members`, `/new`, `/:id`. The `send-member-email` Edge Function (JWT-verified, re-checks `is_admin()`) sends welcome/invoice/reminder emails via Brevo; optional secrets `PAYMENT_URL` / `PAYMENT_INSTRUCTIONS`. No payment gateway is integrated (see the plan's findings).
+**Members (`src/features/members`, `supabase/migrations/20261213000000_members.sql`):** club members live in `public.members` (separate from login `profiles`); roles are rows in `member_roles` so new roles need no code change. RLS: approved admins read/write, superadmins delete. Routes `/admin/members`, `/new`, `/:id`. The `send-member-email` Edge Function (`verify_jwt = false` because the gateway rejects this project's ES256 user tokens; it validates the token itself with `auth.getUser()` and then checks `is_admin()`) sends welcome/invoice/reminder emails via Brevo; optional secrets `PAYMENT_URL` / `PAYMENT_INSTRUCTIONS`. No payment gateway is integrated (see the plan's findings).
 
 ## Progressive Web App (PWA)
 
