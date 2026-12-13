@@ -18,7 +18,10 @@ verify_jwt = false
 [functions.cl-starrings]
 verify_jwt = false
 
-# send-member-email is called from the browser by signed-in admins. JWT
-# verification stays ON, and the function additionally checks is_admin().
+# send-member-email is called from the browser by signed-in admins. The gateway's
+# verify_jwt only accepts legacy HS256 tokens, but this project signs user tokens
+# with asymmetric (ES256) JWT signing keys, so the gateway would reject every real
+# admin. The function verifies the caller itself instead: auth.getUser() checks
+# the token with Supabase Auth, then is_admin() checks the role.
 [functions.send-member-email]
-verify_jwt = true
+verify_jwt = false

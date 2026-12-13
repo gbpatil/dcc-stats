@@ -17,7 +17,7 @@ Scope: a club-member register inside the gated admin panel, with member emails (
 | `/admin/members/:id` | Details: edit all fields, status and paid/unpaid are saved to the DB; email actions; delete (superadmin) |
 
 ## 3. Emails (`supabase/functions/send-member-email`)
-- One Edge Function, called from the browser **with the admin's JWT** (`verify_jwt = true`). It re-checks `is_admin()`, loads the member through RLS, and sends via the existing Brevo helper.
+- One Edge Function, called from the browser **with the admin's JWT**. Gateway `verify_jwt` is off (it rejects this project's ES256 user tokens); the function validates the token with `auth.getUser()`, then checks `is_admin()`, loads the member through RLS, and sends via the existing Brevo helper.
 - Types: `welcome`, `invoice` (only when `paid`), `reminder` (only when `unpaid`). The server enforces these rules, not just the UI.
 - Records `*_email_sent_at` so the UI shows when each was last sent. The invoice is an HTML email with an invoice number (`DCC-<year>-<id>`), line item, amount and paid date.
 - Optional secrets: `PAYMENT_URL` (button in welcome/reminder emails) and `PAYMENT_INSTRUCTIONS` (e.g. bank transfer details).

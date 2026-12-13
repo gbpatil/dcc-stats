@@ -18,14 +18,23 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "method not allowed" }, 405);
 
+  // verify_jwt is off at the gateway (it rejects this project's ES256 user
+  // tokens), so authentication happens here: getUser() validates the token with
+  // Supabase Auth, and is_admin() then checks the role.
   const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return jsonResponse({ error: "unauthorized" }, 401);
+  const token = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) return jsonResponse({ error: "unauthorized" }, 401);
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-    { global: { headers: { Authorization: authHeader } } },
-  );
+  // Prefer the public key the browser sent (works whether or not the legacy
+  // anon key is still enabled); fall back to the platform-provided one.
+  const apiKey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+  const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", apiKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: userData, error: userError } = await supabase.auth.getUser(token);
+  if (userError || !userData.user) return jsonResponse({ error: "unauthorized" }, 401);
 
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
   if (adminError || isAdmin !== true) return jsonResponse({ error: "forbidden" }, 403);
