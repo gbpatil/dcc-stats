@@ -21,7 +21,7 @@ No test framework is configured.
 
 ## Architecture
 
-**Feature-based structure** under `src/features/` — each feature co-locates its components, hooks, services, and types. Five features exist: `stats/` (the public statistics tables), `starrings/` (the public Player Starrings view), `auth/` (login/signup + route guards + `AuthProvider`), `admin/` (the gated admin panel), and `rotation/` (the admin-only "Fair Rotation" selection aid). Shared UI lives in `src/components/` (layout + ui subdirectories); the Supabase client lives in `src/lib/`; backend SQL + Edge Functions live in `supabase/`. Every directory uses barrel exports (`index.ts`).
+**Feature-based structure** under `src/features/` — each feature co-locates its components, hooks, services, and types. Six features exist: `members/` (admin-only club member register + member emails; see `docs/MEMBERS_PLAN.md`), `stats/` (the public statistics tables), `starrings/` (the public Player Starrings view), `auth/` (login/signup + route guards + `AuthProvider`), `admin/` (the gated admin panel), and `rotation/` (the admin-only "Fair Rotation" selection aid). Shared UI lives in `src/components/` (layout + ui subdirectories); the Supabase client lives in `src/lib/`; backend SQL + Edge Functions live in `supabase/`. Every directory uses barrel exports (`index.ts`).
 
 **App entry & routing:** `src/main.tsx` renders `HashRouter` → `AuthProvider` → `AppRouter`. `HashRouter` keeps deep links (email-confirmation redirects, `/admin/review/:id`) working on GitHub Pages with no server routing config. `AppRouter` (`src/AppRouter.tsx`) defines the public routes (`/`, `/login`, `/signup`, `/confirm`) and the gated `/admin/*` subtree, mounts the app-wide `<InstallPrompt />`, and forwards Supabase auth redirects (a `?code=` in the query string) to `/confirm`. `App.tsx` is the `/` route.
 
@@ -72,6 +72,8 @@ Approval-gated admin area: anyone can sign up, but reaching `/admin` requires em
 **End-to-end flow:** sign up → verify email (Supabase → Brevo SMTP) → trigger sets `pending_approval` → webhook → `notify-admin` emails the review link → superadmin approves/rejects at `/admin/review` (`review_signup` RPC) → webhook → `notify-user` emails the outcome → approved user signs in to the gated `/admin`. The first superadmin is bootstrapped manually via SQL (see `ADMIN_SETUP.md` §9).
 
 **Environment:** `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` are **public, client-safe** (the anon/publishable key is designed to ship in the bundle; RLS enforces access). Local: `.env.local` (copy from `.env.example`). Production: GitHub Actions repository secrets.
+
+**Members (`src/features/members`, `supabase/migrations/0002_members.sql`):** club members live in `public.members` (separate from login `profiles`); roles are rows in `member_roles` so new roles need no code change. RLS: approved admins read/write, superadmins delete. Routes `/admin/members`, `/new`, `/:id`. The `send-member-email` Edge Function (JWT-verified, re-checks `is_admin()`) sends welcome/invoice/reminder emails via Brevo; optional secrets `PAYMENT_URL` / `PAYMENT_INSTRUCTIONS`. No payment gateway is integrated (see the plan's findings).
 
 ## Progressive Web App (PWA)
 

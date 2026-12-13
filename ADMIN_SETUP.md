@@ -219,3 +219,13 @@ expose.
 - The service-role key and all Brevo credentials live only in Supabase
   (Auth SMTP settings + Edge Function secrets), never in the bundle.
 - Edge Functions authenticate webhook calls via the `WEBHOOK_SECRET` header.
+
+---
+
+## 12. Members & member emails
+
+1. Run `supabase/migrations/0002_members.sql` (SQL Editor or `supabase db push`).
+2. Deploy the function: `supabase functions deploy send-member-email` (reuses the Brevo secrets from §6).
+3. Optional secrets for welcome/reminder emails:
+   `supabase secrets set PAYMENT_URL=<payment link> PAYMENT_INSTRUCTIONS="Bank transfer to IBAN ... ref: your name"`
+4. Add future roles with `insert into public.member_roles (key, label, sort_order) values ('coach', 'Coach', 10);`
