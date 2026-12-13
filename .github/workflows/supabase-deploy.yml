@@ -53,7 +53,7 @@ jobs:
 
       - name: Apply pending migrations
         if: steps.check.outputs.ready == 'true'
-        run: supabase db push
+        run: supabase db push --remote
 
       - name: Deploy Edge Functions
         if: steps.check.outputs.ready == 'true'
