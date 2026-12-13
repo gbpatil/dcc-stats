@@ -9,7 +9,7 @@ export interface RenderedEmail {
   text: string;
 }
 
-function escapeHtml(value: string | null | undefined): string {
+export function escapeHtml(value: string | null | undefined): string {
   if (!value) return "";
   return value
     .replaceAll("&", "&amp;")
@@ -21,21 +21,28 @@ function escapeHtml(value: string | null | undefined): string {
 
 const BRAND = "#1E8449";
 
-function layout(title: string, bodyHtml: string): string {
+export function layout(
+  title: string,
+  bodyHtml: string,
+  opts: { subtitle?: string; footer?: string } = {},
+): string {
+  const subtitle = opts.subtitle ?? "Admin";
+  const footer =
+    opts.footer ?? "You are receiving this because of admin activity on the DCC-Stats site.";
   return `<!doctype html><html><body style="margin:0;padding:0;background:#f4f5f6;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f6;padding:24px 0;">
     <tr><td align="center">
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e4e6;">
         <tr><td style="background:${BRAND};padding:20px 28px;">
           <span style="color:#ffffff;font-size:20px;font-weight:bold;">Dundalk Cricket Club</span>
-          <span style="color:#F1C40F;font-size:13px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-top:2px;">Admin</span>
+          <span style="color:#F1C40F;font-size:13px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-top:2px;">${escapeHtml(subtitle)}</span>
         </td></tr>
         <tr><td style="padding:28px;">
           <h1 style="margin:0 0 16px;font-size:20px;color:#1a1a1a;">${escapeHtml(title)}</h1>
           ${bodyHtml}
         </td></tr>
         <tr><td style="padding:18px 28px;background:#fafbfb;border-top:1px solid #eee;color:#8a8a8a;font-size:12px;">
-          You are receiving this because of admin activity on the DCC-Stats site.
+          ${escapeHtml(footer)}
         </td></tr>
       </table>
     </td></tr>
@@ -43,7 +50,7 @@ function layout(title: string, bodyHtml: string): string {
 </body></html>`;
 }
 
-function button(href: string, label: string): string {
+export function button(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:bold;">${escapeHtml(label)}</a>`;
 }
 

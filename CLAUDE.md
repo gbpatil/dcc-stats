@@ -21,7 +21,7 @@ No test framework is configured.
 
 ## Architecture
 
-**Feature-based structure** under `src/features/` — each feature co-locates its components, hooks, services, and types. Five features exist: `stats/` (the public statistics tables), `starrings/` (the public Player Starrings view), `auth/` (login/signup + route guards + `AuthProvider`), `admin/` (the gated admin panel), and `rotation/` (the admin-only "Fair Rotation" selection aid). Shared UI lives in `src/components/` (layout + ui subdirectories); the Supabase client lives in `src/lib/`; backend SQL + Edge Functions live in `supabase/`. Every directory uses barrel exports (`index.ts`).
+**Feature-based structure** under `src/features/` — each feature co-locates its components, hooks, services, and types. Six features exist: `members/` (admin-only club member register + member emails; see `docs/MEMBERS_PLAN.md`), `stats/` (the public statistics tables), `starrings/` (the public Player Starrings view), `auth/` (login/signup + route guards + `AuthProvider`), `admin/` (the gated admin panel), and `rotation/` (the admin-only "Fair Rotation" selection aid). Shared UI lives in `src/components/` (layout + ui subdirectories); the Supabase client lives in `src/lib/`; backend SQL + Edge Functions live in `supabase/`. Every directory uses barrel exports (`index.ts`).
 
 **App entry & routing:** `src/main.tsx` renders `HashRouter` → `AuthProvider` → `AppRouter`. `HashRouter` keeps deep links (email-confirmation redirects, `/admin/review/:id`) working on GitHub Pages with no server routing config. `AppRouter` (`src/AppRouter.tsx`) defines the public routes (`/`, `/login`, `/signup`, `/confirm`) and the gated `/admin/*` subtree, mounts the app-wide `<InstallPrompt />`, and forwards Supabase auth redirects (a `?code=` in the query string) to `/confirm`. `App.tsx` is the `/` route.
 
@@ -59,7 +59,7 @@ Approval-gated admin area: anyone can sign up, but reaching `/admin` requires em
 - **Route guards** (UI-only; RLS is the real enforcement): `ProtectedRoute` requires an approved user (anonymous → `/login`; signed-in-but-unapproved → `PendingNotice`); `SuperAdminRoute` requires `superadmin` (else → `/admin`).
 - **Admin pages** (`/admin/*`, under `AdminLayout`): `AdminHome` (Dashboard) and `ReviewSignupsPage` (`/admin/review`, superadmin-only) are implemented; `TeamRotationPage` (`/admin/rotation`) hosts the Fair Rotation view; `AnalyticsPage`, `PlayerManagementPage`, `SelectionPage`, and `DataManagementPage` are `PagePlaceholder` scaffolds awaiting features. `useSignupReview` loads the pending queue and applies decisions via the `review_signup` RPC.
 
-**Backend — Supabase Postgres (`supabase/migrations/0001_admin_auth.sql`, idempotent):**
+**Backend — Supabase Postgres (`supabase/migrations/20260101000000_admin_auth.sql`, idempotent):**
 - `public.profiles` (1:1 with `auth.users`, cascade delete): `email`, `full_name`, `phone`, `signup_reason`, `status` (`pending_email` → `pending_approval` → `approved`/`rejected`), `role` (`member`/`admin`/`superadmin`), and review metadata.
 - **RLS: clients have NO write access.** Users read only their own row; superadmins read all. Inserts come from an `auth.users` trigger (`handle_new_user`); a second trigger (`handle_email_confirmed`) advances `pending_email` → `pending_approval` on verification; the *only* status/role mutation path is the `review_signup(target_id, decision)` `SECURITY DEFINER` RPC, which checks `is_superadmin()` and is idempotent (a tampered client cannot self-approve).
 
@@ -72,6 +72,8 @@ Approval-gated admin area: anyone can sign up, but reaching `/admin` requires em
 **End-to-end flow:** sign up → verify email (Supabase → Brevo SMTP) → trigger sets `pending_approval` → webhook → `notify-admin` emails the review link → superadmin approves/rejects at `/admin/review` (`review_signup` RPC) → webhook → `notify-user` emails the outcome → approved user signs in to the gated `/admin`. The first superadmin is bootstrapped manually via SQL (see `ADMIN_SETUP.md` §9).
 
 **Environment:** `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` are **public, client-safe** (the anon/publishable key is designed to ship in the bundle; RLS enforces access). Local: `.env.local` (copy from `.env.example`). Production: GitHub Actions repository secrets.
+
+**Members (`src/features/members`, `supabase/migrations/20261213000000_members.sql`):** club members live in `public.members` (separate from login `profiles`); roles are rows in `member_roles` so new roles need no code change. RLS: approved admins read/write, superadmins delete. Routes `/admin/members`, `/new`, `/:id`. The `send-member-email` Edge Function (JWT-verified, re-checks `is_admin()`) sends welcome/invoice/reminder emails via Brevo; optional secrets `PAYMENT_URL` / `PAYMENT_INSTRUCTIONS`. No payment gateway is integrated (see the plan's findings).
 
 ## Progressive Web App (PWA)
 
@@ -107,5 +109,7 @@ Configured in both `tsconfig.app.json` and `vite.config.ts`:
 ## Deployment
 
 GitHub Pages via `.github/workflows/deploy.yml` (Node.js 20, ubuntu-latest). Pushes to `main` trigger automatic deployment, and a **weekly `schedule` (Mondays 06:00 UTC)** rebuilds purely to refresh the Player Starrings snapshot — the build runs `npm run fetch-starrings` before `npm run build`, with `continue-on-error: true` so an unreachable cricketleinster.ie ships the copy committed at `public/starrings.json` instead of failing the deploy. That committed copy is the durable floor: refresh it with `npm run fetch-starrings` when convenient. (As with `keepalive.yml`, `on: schedule` only runs from the default branch.) Production base URL is `/dcc-stats/`. The build injects `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from repository secrets (Settings → Secrets and variables → Actions); if absent, the site still builds and the public stats work while auth/admin degrades gracefully. The production build also emits the PWA manifest + service worker into `dist/` (no CI change needed).
+
+`.github/workflows/supabase-deploy.yml` applies pending `supabase/migrations/*` (`supabase db push`) and deploys Edge Functions on merges to `main` that touch `supabase/` (or manually); it needs secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` and skips with a notice if absent. Migration files must be named `<timestamp>_name.sql`, forward-only.
 
 A separate scheduled workflow, `.github/workflows/keepalive.yml` (cron every 3 days + `workflow_dispatch`), pings the Supabase REST API so the free-tier project doesn't auto-pause after ~7 days idle. It queries a real RLS-protected table (`/rest/v1/profiles?select=id&limit=1`) rather than the bare `/rest/v1/` root, which returns 401 for the newer `sb_publishable_` key format. Note: `on: schedule` only runs from the **default branch**, so a fix to this file takes effect only once merged to `main`.

@@ -17,3 +17,8 @@ verify_jwt = false
 # return one public web page.
 [functions.cl-starrings]
 verify_jwt = false
+
+# send-member-email is called from the browser by signed-in admins. JWT
+# verification stays ON, and the function additionally checks is_admin().
+[functions.send-member-email]
+verify_jwt = true

@@ -14,6 +14,7 @@ import {
   SelectionPage,
   TeamRotationPage,
 } from '@/features/admin';
+import { MemberCreatePage, MemberDetailPage, MembersListPage } from '@/features/members';
 
 /**
  * After a Supabase auth redirect lands on the app root (the auth `code` arrives
@@ -49,6 +50,9 @@ export function AppRouter() {
           <Route index element={<AdminHome />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="players" element={<PlayerManagementPage />} />
+          <Route path="members" element={<MembersListPage />} />
+          <Route path="members/new" element={<MemberCreatePage />} />
+          <Route path="members/:id" element={<MemberDetailPage />} />
           <Route path="selection" element={<SelectionPage />} />
           <Route path="rotation" element={<TeamRotationPage />} />
           <Route path="data" element={<DataManagementPage />} />

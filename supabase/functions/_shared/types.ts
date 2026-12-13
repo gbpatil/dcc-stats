@@ -30,3 +30,17 @@ export interface DatabaseWebhookPayload {
   record: ProfileRecord | null;
   old_record: ProfileRecord | null;
 }
+
+export type MemberEmailType = "welcome" | "invoice" | "reminder";
+
+export interface MemberRecord {
+  id: string;
+  full_name: string;
+  email: string;
+  status: "active" | "inactive";
+  membership_status: "paid" | "unpaid";
+  membership_year: number;
+  membership_fee: number | null;
+  paid_on: string | null;
+  joined_on: string;
+}
