@@ -32,7 +32,7 @@ supabase --version
 ## 2. Apply the database schema
 
 **Option A — SQL Editor (simplest):** open **SQL Editor**, paste the contents of
-[`supabase/migrations/0001_admin_auth.sql`](supabase/migrations/0001_admin_auth.sql),
+[`supabase/migrations/20260101000000_admin_auth.sql`](supabase/migrations/20260101000000_admin_auth.sql),
 and run it.
 
 **Option B — CLI:**
@@ -224,8 +224,16 @@ expose.
 
 ## 12. Members & member emails
 
-1. Run `supabase/migrations/0002_members.sql` (SQL Editor or `supabase db push`).
-2. Deploy the function: `supabase functions deploy send-member-email` (reuses the Brevo secrets from §6).
+Migrations and Edge Functions deploy automatically from CI (`.github/workflows/supabase-deploy.yml`)
+when `supabase/` changes on `main`, or manually via **Actions → Deploy Supabase → Run workflow**.
+
+1. Add three GitHub repo secrets (Settings → Secrets and variables → Actions):
+   `SUPABASE_ACCESS_TOKEN` (Supabase → Account → Access Tokens), `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID` (the ref in your project URL).
+2. Merge to `main` (or run the workflow). It applies `20261213000000_members.sql` and deploys all functions.
+   `20260101000000_admin_auth.sql` was applied by hand earlier; it is idempotent, so re-running it is harmless.
 3. Optional secrets for welcome/reminder emails:
    `supabase secrets set PAYMENT_URL=<payment link> PAYMENT_INSTRUCTIONS="Bank transfer to IBAN ... ref: your name"`
 4. Add future roles with `insert into public.member_roles (key, label, sort_order) values ('coach', 'Coach', 10);`
+   (better: as a new migration file so it is versioned).
+
+Rule: migrations are forward-only. Never edit one that has been applied; add a new file.

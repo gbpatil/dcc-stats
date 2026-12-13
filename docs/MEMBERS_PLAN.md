@@ -2,7 +2,7 @@
 
 Scope: a club-member register inside the gated admin panel, with member emails (welcome / invoice / payment reminder) and a review of free payment options.
 
-## 1. Data model (`supabase/migrations/0002_members.sql`)
+## 1. Data model (`supabase/migrations/20261213000000_members.sql`)
 - **Club members are not app users.** A new `public.members` table is separate from `profiles` (which is only for people who log in to the admin panel).
 - `member_roles` lookup table (`key`, `label`, `sort_order`), seeded with `member`. `members.role` is a foreign key to it, so **adding a role later is one `insert`**, with no code or constraint change. The UI reads roles from this table.
 - `members`: name, email (unique, case-insensitive), phone, address (line1/2, city, county, eircode), date of birth, emergency contact, `role`, `status` (`active`/`inactive`), `membership_status` (`paid`/`unpaid`), `membership_year`, `membership_fee`, `paid_on`, `joined_on`, notes, `welcome/invoice/reminder_email_sent_at`, audit columns.
@@ -36,5 +36,5 @@ Scope: a club-member register inside the gated admin panel, with member emails (
 ## 5. Out of scope / follow-ups
 Bulk reminders, scheduled yearly renewals, CSV import, PDF invoices, Stripe webhook.
 
-## 6. Deployment steps
-1. Run `0002_members.sql`. 2. `supabase functions deploy send-member-email`. 3. Optionally set `PAYMENT_URL` / `PAYMENT_INSTRUCTIONS` secrets (existing Brevo secrets are reused).
+## 6. Deployment
+Automated by `.github/workflows/supabase-deploy.yml` on merge to `main` (migrations + functions); see ADMIN_SETUP §12 for the three required GitHub secrets. Optionally set `PAYMENT_URL` / `PAYMENT_INSTRUCTIONS`.
