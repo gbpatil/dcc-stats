@@ -1,6 +1,6 @@
 -- ============================================================================
 -- DCC-Stats — Members register (club members, distinct from login profiles).
--- Idempotent. Requires 20260101000000_admin_auth.sql (profiles, is_superadmin, set_updated_at).
+-- Idempotent. Requires 0001_admin_auth.sql (profiles, is_superadmin, set_updated_at).
 -- ============================================================================
 
 -- is_admin(): approved admin/superadmin. SECURITY DEFINER so RLS can call it.
