@@ -11,6 +11,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/functions/**'
       - 'supabase/config.toml'
+      - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
 
 # Never run two deploys against the same database at once.
@@ -53,8 +54,8 @@ jobs:
 
       - name: Apply pending migrations
         if: steps.check.outputs.ready == 'true'
-        run: supabase db push --remote
+        run: supabase db push --remote --yes
 
       - name: Deploy Edge Functions
         if: steps.check.outputs.ready == 'true'
-        run: supabase functions deploy
+        run: supabase functions deploy --use-api --yes
